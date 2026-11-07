@@ -5,6 +5,9 @@ import Footer from '../components/Footer.astro';
 
 interface Props { title?: string; description?: string; }
 const { title = 'Raising Them Ready', description = 'Practical Islamic parenting guidance for every stage of family life.' } = Astro.props;
+const socialImage = import.meta.env.PUBLIC_SITE_URL
+  ? new URL('/social-share.png', import.meta.env.PUBLIC_SITE_URL).href
+  : '/social-share.png';
 ---
 
 <!doctype html>
@@ -13,7 +16,28 @@ const { title = 'Raising Them Ready', description = 'Practical Islamic parenting
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <link rel="icon" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#0B7A72" />
+    <meta name="theme-color" content="#0B7A72" />
+    <meta name="apple-mobile-web-app-title" content="Raising Them Ready" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Raising Them Ready" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={socialImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Raising Them Ready" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={socialImage} />
+    <meta name="twitter:image:alt" content="Raising Them Ready" />
     <title>{title}</title>
   </head>
   <body>

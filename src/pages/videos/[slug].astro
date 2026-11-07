@@ -1,0 +1,74 @@
+---
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { videos } from '../../data/videos';
+
+export const getStaticPaths = (() => videos.map((video) => ({
+  params: { slug: video.slug },
+  props: { video },
+}))) satisfies GetStaticPaths;
+
+const { video } = Astro.props;
+const nextEpisodes = videos.filter((candidate) => candidate.episodeNumber > video.episodeNumber).slice(0, 3);
+---
+
+<BaseLayout title={`${video.title} | Raising Them Ready`} description={video.description}>
+  <article class="video-page">
+    <header class="video-hero">
+      <div class="container video-hero-inner">
+        <a class="back-link" href="/videos">← Back to all videos</a>
+        <p class="eyebrow">Episode {video.episodeNumber}</p>
+        <h1>{video.title}</h1>
+        <p class="video-meta">{video.duration}</p>
+        <div class="tag-list" aria-label="Topics">{video.tags.map((tag) => <span>{tag}</span>)}</div>
+      </div>
+    </header>
+
+    <div class="container video-content">
+      <div class="player-frame">
+        <iframe
+          src={video.playerEmbedUrl}
+          title={video.title}
+          allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+          allowfullscreen
+          loading="lazy"
+        ></iframe>
+      </div>
+
+      <section class="transcript-panel" aria-labelledby="transcript-heading">
+        <div>
+          <p class="eyebrow">Read along</p>
+          <h2 id="transcript-heading">Transcript</h2>
+        </div>
+        <p class="transcript-empty">The transcript for this episode will be added here soon.</p>
+      </section>
+
+      <section class="next-section" aria-labelledby="next-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Keep going</p>
+            <h2 id="next-heading">Next episodes</h2>
+          </div>
+          <a class="text-link" href="/videos">View all videos</a>
+        </div>
+
+        {nextEpisodes.length > 0 ? (
+          <div class="next-grid">
+            {nextEpisodes.map((episode) => (
+              <a class="next-card" href={`/videos/${episode.slug}`}>
+                <div class="next-card-image"><img src={episode.thumbnail} alt="" loading="lazy" /><span class="play" aria-hidden="true">▶</span></div>
+                <div class="next-card-body"><span>{episode.duration}</span><h3>{episode.title}</h3></div>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <p class="end-of-series">You’ve reached the latest episode. <a href="/videos">Browse the full library.</a></p>
+        )}
+      </section>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .video-hero { padding:54px 0 56px; background:var(--mint); }.video-hero-inner { max-width:960px; }.back-link { display:block; width:max-content; margin-bottom:34px; color:var(--deep); font-size:15px; font-weight:700; }.back-link:hover { color:var(--coral); }.video-hero h1 { max-width:780px; color:var(--deep); }.video-hero .eyebrow { display:block; width:max-content; margin-bottom:14px; }.video-meta { display:flex; gap:10px; align-items:center; margin:22px 0 0; color:var(--muted); font-weight:700; }.tag-list { display:flex; flex-wrap:wrap; gap:7px; margin-top:20px; }.tag-list span { padding:5px 9px; border:1px solid #b9d8cf; border-radius:999px; background:rgba(255,255,255,.6); color:var(--deep); font-size:12px; line-height:1.2; }.video-content { max-width:1060px; padding-top:58px; padding-bottom:110px; }.player-frame { overflow:hidden; aspect-ratio:16 / 9; border-radius:26px; background:#092f2a; box-shadow:0 20px 50px rgba(8,67,57,.14); }.player-frame iframe { width:100%; height:100%; border:0; }.transcript-panel { display:grid; grid-template-columns:.55fr 1fr; gap:45px; align-items:start; margin-top:54px; padding:38px 40px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }.transcript-panel .eyebrow { margin-bottom:10px; }.transcript-panel h2,.next-section h2 { font-size:clamp(32px,4vw,48px); }.transcript-empty { margin:8px 0 0; padding:21px 24px; border-left:3px solid var(--coral); background:#fff5ef; color:var(--muted); }.next-section { padding-top:76px; }.section-heading { display:flex; justify-content:space-between; align-items:end; gap:24px; margin-bottom:28px; }.section-heading .eyebrow { margin-bottom:10px; }.text-link { color:var(--deep); font-weight:800; border-bottom:2px solid var(--coral); }.text-link:hover { color:var(--coral); }.next-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }.next-card { overflow:hidden; border:1px solid var(--line); border-radius:20px; background:#fffefa; }.next-card:hover { border-color:#9ccdc0; }.next-card-image { position:relative; aspect-ratio:16 / 9; overflow:hidden; background:#dce9e3; }.next-card-image img { width:100%; height:100%; object-fit:cover; transition:transform .2s; }.next-card:hover .next-card-image img { transform:scale(1.03); }.next-card .play { position:absolute; inset:50% auto auto 50%; display:grid; width:43px; height:43px; place-items:center; border-radius:50%; background:var(--deep); color:white; transform:translate(-50%,-50%); }.next-card-body { padding:18px 19px 21px; }.next-card-body > span { color:#57736b; font-size:13px; }.next-card h3 { margin-top:7px; font-size:22px; }.end-of-series { margin:0; color:var(--muted); }.end-of-series a { color:var(--deep); font-weight:800; text-decoration:underline; text-decoration-color:var(--coral); text-underline-offset:4px; } @media(max-width:700px){.video-hero { padding:35px 0 42px; }.back-link { margin-bottom:28px; }.video-content { padding-top:32px; padding-bottom:70px; }.player-frame { border-radius:17px; }.transcript-panel { grid-template-columns:1fr; gap:12px; margin-top:36px; padding:28px 0; }.section-heading { display:block; }.text-link { display:inline-block; margin-top:17px; }.next-section { padding-top:54px; }.next-grid { grid-template-columns:1fr; }}
+</style>

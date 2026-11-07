@@ -1,23 +1,141 @@
 ---
 const pathname = Astro.url.pathname;
-const links = [
+const primaryLinks = [
   { href: '/', label: 'Home' },
   { href: '/videos', label: 'Videos' },
   { href: '/audio', label: 'Audio' },
   { href: '/questions', label: 'Q&A' },
-  { href: '/resources', label: 'Resources' },
+];
+
+const resourceGroups = [
+  {
+    heading: 'Early stages',
+    items: [
+      { label: 'Conceiving', description: 'Guidance for couples looking to conceive a child', href: '/resources#conceiving' },
+      { label: 'Pregnancy', description: 'Nurturing faith during the nine months of waiting', href: '/resources#pregnancy' },
+      { label: 'Birth', description: 'Islamic traditions and practices for welcoming a new soul', href: '/resources#birth' },
+    ],
+  },
+  {
+    heading: '0-7 Years',
+    items: [
+      { label: 'Baby (0-12)', description: 'Building the foundation of love and tawheed in the first year', href: '/resources#baby' },
+      { label: 'Toddler (1-3)', description: 'Gentle guidance through the age of discovery and wonder', href: '/resources#toddler' },
+      { label: 'Child (3-7)', description: 'Planting the seeds of character and love for Allah', href: '/resources#child' },
+    ],
+  },
+  {
+    heading: '7-21 Years',
+    items: [
+      { label: 'Pre-teen & teen (7-14)', description: 'Steady hands for the years of questions and growth', href: '/resources#pre-teen' },
+      { label: 'Teen & young adult (14-21)', description: 'Walking alongside them as they find their own path', href: '/resources#teen' },
+    ],
+  },
+];
+
+const mobileGroups = [
+  { heading: 'Early stages', items: [resourceGroups[0].items[0], resourceGroups[0].items[1], resourceGroups[0].items[2], resourceGroups[1].items[0]] },
+  { heading: 'Growing years', items: [resourceGroups[1].items[1], resourceGroups[1].items[2], resourceGroups[2].items[0], resourceGroups[2].items[1]] },
+  {
+    heading: 'More',
+    items: [
+      { label: 'About', href: '/#about' },
+      { label: 'Contact', href: '/#contact' },
+      { label: 'Bab Al-Ridha Institute Website', href: 'https://babalridha.org', external: true },
+    ],
+  },
 ];
 ---
 
 <header class="site-header">
   <div class="container nav">
     <a class="brand" href="/" aria-label="Raising Them Ready home">
-      <img src="/images/icon-49.svg" alt="" width="28" height="28" />
+      <span class="brand-mark" aria-hidden="true"><img src="/images/icon-49.svg" alt="" width="20" height="19" /></span>
       <span>Raising Them Ready</span>
     </a>
-    <nav aria-label="Primary navigation">
-      {links.map(({ href, label }) => <a href={href} aria-current={pathname === href ? 'page' : undefined}>{label}</a>)}
+
+    <nav class="primary-nav" aria-label="Primary navigation">
+      {primaryLinks.map(({ href, label }) => <a href={href} aria-current={pathname === href ? 'page' : undefined}>{label}</a>)}
+      <button class="resources-trigger" type="button" aria-expanded="false" aria-controls="resources-mega-menu">Resources</button>
     </nav>
-    <a class="button button-small" href="#newsletter">Subscribe</a>
+
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu"><span></span><span></span><span></span></button>
   </div>
+
+  <div class="mega-menu" id="resources-mega-menu" hidden>
+    <div class="container mega-grid">
+      {resourceGroups.map((group) => <section class="mega-group"><h2>{group.heading}</h2>{group.items.map((item) => <a class="resource-link" href={item.href}><img class="resource-icon" src="/images/resource-cube.svg" alt="" width="24" height="24" /><span><strong>{item.label}</strong><small>{item.description}</small></span></a>)}</section>)}
+    </div>
+  </div>
+
+  <aside class="mobile-menu" id="mobile-menu" aria-label="Mobile navigation" hidden>
+    <nav class="mobile-nav" aria-label="Mobile navigation links">
+      {primaryLinks.map(({ href, label }) => <a href={href} aria-current={pathname === href ? 'page' : undefined}>{label}</a>)}
+      <button class="mobile-resources-trigger" type="button" aria-expanded="false" aria-controls="mobile-resources">Resources</button>
+      <div class="mobile-resources" id="mobile-resources" hidden>
+        {mobileGroups.map((group) => <section class="mobile-group"><h2>{group.heading}</h2>{group.items.map((item) => <a class="mobile-resource-link" href={item.href} target={item.external ? '_blank' : undefined} rel={item.external ? 'noreferrer' : undefined}><img class="resource-icon" src="/images/resource-cube.svg" alt="" width="24" height="24" /><span>{item.label}</span></a>)}</section>)}
+      </div>
+    </nav>
+  </aside>
 </header>
+
+<script>
+  const header = document.querySelector('.site-header');
+  const resourcesTrigger = header?.querySelector('.resources-trigger');
+  const megaMenu = header?.querySelector('#resources-mega-menu');
+  const menuToggle = header?.querySelector('.menu-toggle');
+  const mobileMenu = header?.querySelector('#mobile-menu');
+  const mobileResourcesTrigger = header?.querySelector('.mobile-resources-trigger');
+  const mobileResources = header?.querySelector('#mobile-resources');
+
+  const setExpanded = (button, expanded) => {
+    button?.setAttribute('aria-expanded', String(expanded));
+  };
+
+  resourcesTrigger?.addEventListener('click', () => {
+    const isOpen = resourcesTrigger.getAttribute('aria-expanded') === 'true';
+    setExpanded(resourcesTrigger, !isOpen);
+    if (megaMenu) megaMenu.hidden = isOpen;
+  });
+
+  menuToggle?.addEventListener('click', () => {
+    const isOpen = menuToggle.getAttribute('aria-expanded') === 'true';
+    setExpanded(menuToggle, !isOpen);
+    menuToggle.setAttribute('aria-label', isOpen ? 'Open menu' : 'Close menu');
+    if (mobileMenu) mobileMenu.hidden = isOpen;
+    document.body.classList.toggle('menu-open', !isOpen);
+  });
+
+  mobileResourcesTrigger?.addEventListener('click', () => {
+    const isOpen = mobileResourcesTrigger.getAttribute('aria-expanded') === 'true';
+    setExpanded(mobileResourcesTrigger, !isOpen);
+    if (mobileResources) mobileResources.hidden = isOpen;
+  });
+
+  document.addEventListener('click', (event) => {
+    if (megaMenu && resourcesTrigger && !header?.contains(event.target as Node)) {
+      setExpanded(resourcesTrigger, false);
+      megaMenu.hidden = true;
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      setExpanded(resourcesTrigger, false);
+      if (megaMenu) megaMenu.hidden = true;
+      setExpanded(menuToggle, false);
+      if (mobileMenu) mobileMenu.hidden = true;
+      document.body.classList.remove('menu-open');
+    }
+  });
+
+  const updateScrollState = () => header?.classList.toggle('is-scrolled', window.scrollY > 24);
+  updateScrollState();
+  window.addEventListener('scroll', updateScrollState, { passive: true });
+</script>
+
+<style>
+  .site-header { position:sticky; top:0; }.primary-nav { display:flex; align-items:center; gap:18px; margin-left:auto; }.primary-nav a,.resources-trigger { color:white; font-size:15px; font-weight:600; padding:10px 14px; border:0; border-radius:10px; background:transparent; cursor:pointer; transition:background .15s,color .15s; }.primary-nav a:hover,.primary-nav a[aria-current='page'],.resources-trigger:hover,.resources-trigger[aria-expanded='true'] { color:white; background:rgba(255,255,255,.14); }.resources-trigger { display:inline-flex; align-items:center; }.site-header.is-scrolled { background:rgba(8,107,99,.84) !important; border-bottom:1px solid rgba(255,255,255,.18); box-shadow:0 8px 24px rgba(7,66,60,.12); backdrop-filter:blur(16px) saturate(135%); -webkit-backdrop-filter:blur(16px) saturate(135%); }.site-header.is-scrolled .nav { min-height:72px; }.site-header.is-scrolled .brand { gap:9px; font-size:21px; }.site-header.is-scrolled .brand-mark { width:42px; height:42px; flex-basis:42px; }.mega-menu { position:absolute; z-index:20; top:100%; left:0; width:100%; padding:48px 0 42px; border-top:1px solid rgba(11,80,73,.14); background:var(--cream); color:var(--ink); box-shadow:0 18px 28px rgba(8,56,49,.12); }.mega-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:64px; }.mega-group h2 { margin:0 0 32px; color:var(--ink); font-family:'Plus Jakarta Sans',sans-serif; font-size:18px; font-weight:600; letter-spacing:0; }.resource-link { display:flex; gap:20px; align-items:flex-start; margin-bottom:31px; }.resource-link:hover strong,.mobile-resource-link:hover { color:var(--green); }.resource-link strong { display:block; color:var(--ink); font-family:'Plus Jakarta Sans',sans-serif; font-size:17px; font-weight:600; line-height:1.3; }.resource-link small { display:block; max-width:280px; margin-top:7px; color:#202b29; font-size:15px; line-height:1.55; }.resource-icon { flex:0 0 24px; width:24px; height:24px; margin-top:0; object-fit:contain; mix-blend-mode:multiply; }.mobile-menu,.menu-toggle { display:none; }.mega-menu[hidden],.mobile-menu[hidden],.mobile-resources[hidden] { display:none !important; }
+  @media(max-width:900px) { .site-header { position:sticky; top:0; }.primary-nav { display:none; }.nav { position:relative; }.menu-toggle { display:grid; width:42px; height:42px; place-content:center; gap:5px; padding:0; border:0; background:transparent; cursor:pointer; }.menu-toggle span { display:block; width:20px; height:2px; background:#fff; transition:transform .2s,opacity .2s; }.menu-toggle[aria-expanded='true'] span:nth-child(1) { transform:translateY(7px) rotate(45deg); }.menu-toggle[aria-expanded='true'] span:nth-child(2) { opacity:0; }.menu-toggle[aria-expanded='true'] span:nth-child(3) { transform:translateY(-7px) rotate(-45deg); }.site-header.is-scrolled .nav { min-height:60px; }.site-header.is-scrolled .brand { gap:8px; font-size:15px; }.site-header.is-scrolled .brand-mark { width:36px; height:36px; flex-basis:36px; }.mobile-menu { position:absolute; z-index:30; top:100%; left:0; display:flex; flex-direction:column; width:100%; min-height:calc(100vh - 68px); padding:29px 24px 38px; background:#fffefa; color:var(--ink); box-shadow:0 18px 28px rgba(8,56,49,.12); }.mobile-nav { display:flex; flex-direction:column; align-items:stretch; width:100%; margin:0; gap:2px; }.mobile-nav > a,.mobile-resources-trigger { display:block; width:100%; margin:2px 0; padding:15px 16px; color:#101414; font-family:'Nunito Sans',sans-serif; font-size:18px; font-weight:400; text-align:left; border:0; border-radius:12px; background:transparent; transition:background .15s,color .15s; }.mobile-nav > a:hover,.mobile-nav > a[aria-current='page'],.mobile-resources-trigger:hover,.mobile-resources-trigger[aria-expanded='true'] { color:var(--deep); font-weight:700; background:var(--mint); }.mobile-resources-trigger { display:flex; justify-content:space-between; align-items:center; cursor:pointer; }.mobile-resources { padding-top:22px; }.mobile-group { margin-bottom:27px; }.mobile-group h2 { margin:0 0 16px; color:var(--ink); font-family:'Nunito Sans',sans-serif; font-size:14px; }.mobile-resource-link { display:flex; align-items:center; gap:18px; padding:12px 0; color:#111616; font-size:15px; }.mobile-resource-link .resource-icon { flex-basis:24px; width:24px; height:24px; margin-left:0; object-fit:contain; mix-blend-mode:multiply; }.menu-open { overflow:hidden; } }
+  @media(min-width:901px) { .mobile-menu { display:none !important; } }
+</style>
