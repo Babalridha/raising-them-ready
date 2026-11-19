@@ -1,15 +1,125 @@
 ---
 import { videos } from '../data/videos';
+import { audioEntries } from '../data/audio';
 
 interface Props { kind: 'Videos' | 'Audio'; intro: string; }
 const { kind, intro } = Astro.props;
-const cards = kind === 'Videos'
-  ? videos.map((video) => ({ ...video, category: `Episode ${video.episodeNumber}`, length: video.duration, href: `/videos/${video.slug}` }))
-  : [];
+const isAudio = kind === 'Audio';
+const cards = isAudio
+  ? audioEntries.map((audio) => ({ ...audio, category: 'Audio blog', length: audio.duration, href: audio.url }))
+  : videos.map((video) => ({ ...video, category: `Episode ${video.episodeNumber}`, length: video.duration, href: `/videos/${video.slug}` }));
+const initialVisible = isAudio ? 24 : cards.length;
 ---
-<section class="library-hero"><div class="container"><p class="eyebrow">{kind}</p><h1>{kind === 'Videos' ? 'Watch and learn together' : 'Listen and learn together'}</h1><p>{intro}</p></div></section>
-<section class="library"><div class="container"><div class="library-tools surface"><div class="tool-fields"><label class="search-field"><span>Search {kind.toLowerCase()}</span><div class="control"><span class="control-icon" aria-hidden="true">⌕</span><input type="search" placeholder={`Search ${kind.toLowerCase()}...`} /></div></label><label class="select-field"><span>Theme</span><div class="control"><select aria-label="Browse by theme"><option>All episodes</option><option>Episodes</option></select><span class="select-icon" aria-hidden="true">⌄</span></div></label></div></div><p class="result-count">Showing <strong>{cards.length}</strong> {kind.toLowerCase()}</p>{cards.length > 0 ? <div class="media-grid">{cards.map((card) => <article class="media-card"><a class="thumbnail" href={card.href} aria-label={`Open ${card.title}`}><img src={card.thumbnail} alt="" loading="lazy" />{kind === 'Videos' && <span class="play" aria-hidden="true">▶</span>}</a><div class="media-card-content"><div class="meta"><span>{card.category}</span><span>{card.length}</span></div><h2><a href={card.href}>{card.title}</a></h2><p>{card.description}</p>{'tags' in card && card.tags.length > 0 && <div class="tag-list" aria-label="Topics">{card.tags.slice(0, 4).map((tag) => <span>{tag}</span>)}</div>}</div></article>)}</div> : <p class="empty-library">Audio episodes are coming soon.</p>}</div></section>
+
+<section class="library-hero"><div class="container"><p class="eyebrow">{isAudio ? 'Audio blog' : 'Podcast'}</p><h1>{isAudio ? 'A quieter way to keep learning' : 'Watch and learn together'}</h1><p>{intro}</p></div></section>
+
+<section class="library"><div class="container">
+  <div class="library-tools surface"><div class="tool-fields"><label class="search-field"><span>Search {isAudio ? 'the archive' : kind.toLowerCase()}</span><div class="control"><span class="control-icon" aria-hidden="true">⌕</span><input id="media-search" type="search" placeholder={`Search ${isAudio ? 'the archive' : kind.toLowerCase()}...`} /></div></label><label class="select-field"><span>View</span><div class="control"><select id="media-sort" aria-label={`Sort ${kind.toLowerCase()}`}><option value="ascending">Start with the first</option><option value="descending">Start with the latest</option></select><span class="select-icon" aria-hidden="true">⌄</span></div></label></div></div>
+  <div class="archive-heading"><p class="result-count" aria-live="polite">Showing <strong id="visible-count">{Math.min(initialVisible, cards.length)}</strong> of <strong>{cards.length}</strong> {isAudio ? 'audio entries' : kind.toLowerCase()}</p>{isAudio && <p class="archive-note">Each entry opens in the built-in player.</p>}</div>
+  {cards.length > 0 ? <><div class:list={["media-grid", { "audio-grid": isAudio }]} id="media-grid">
+    {cards.map((card, index) => <article class:list={["media-card", { "audio-card": isAudio }]} data-index={index} data-title={card.title.toLowerCase()} hidden={isAudio && index >= initialVisible}>
+      {isAudio ? <div class="media-card-content"><h2>{card.title}</h2><button class="track-trigger" type="button" data-audio-url={card.href} data-audio-title={card.title} data-audio-number={String(card.number)}><span class="track-trigger-icon" aria-hidden="true">▶</span><span>Listen now</span></button></div> : <><a class="thumbnail" href={card.href} aria-label={`Open ${card.title}`}><img src={card.thumbnail} alt="" loading="lazy" /><span class="play" aria-hidden="true">▶</span></a><div class="media-card-content"><div class="meta"><span>{card.category}</span><span>{card.length}</span></div><h2><a href={card.href}>{card.title}</a></h2><p>{card.description}</p>{'tags' in card && card.tags.length > 0 && <div class="tag-list" aria-label="Topics">{card.tags.slice(0, 4).map((tag) => <span>{tag}</span>)}</div>}</div></>}
+    </article>)}
+  </div>{isAudio && <button class="load-more button" id="load-more" type="button">Load more audio</button>}</> : <p class="empty-library">Audio entries are coming soon. The audio library will be added here when the links are ready.</p>}
+</div></section>
+
+{isAudio && <aside class="audio-dock" id="audio-dock" aria-label="Audio player" hidden>
+  <audio id="global-audio" preload="none"></audio>
+  <div class="dock-art" aria-hidden="true"><span>♪</span></div>
+  <div class="dock-track"><strong id="dock-title">Audio</strong><span id="dock-status">Ready to play</span></div>
+  <button class="dock-button dock-skip" id="dock-prev" type="button" aria-label="Previous audio">‹</button>
+  <button class="dock-button dock-play" id="dock-play" type="button" aria-label="Play audio">▶</button>
+  <button class="dock-button dock-skip" id="dock-next" type="button" aria-label="Next audio">›</button>
+  <button class="dock-speed" id="dock-speed" type="button" aria-label="Playback speed">1×</button>
+  <div class="dock-progress"><input id="dock-seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Audio progress" /><div class="dock-times"><span id="dock-current">0:00</span><span id="dock-duration">0:00</span></div></div>
+  <button class="dock-button dock-close" id="dock-close" type="button" aria-label="Close audio player">×</button>
+</aside>}
+
+{isAudio && <script define:vars={{ initialVisible, total: cards.length }}>
+  const grid = document.querySelector('#media-grid');
+  const search = document.querySelector('#media-search');
+  const sort = document.querySelector('#media-sort');
+  const loadMore = document.querySelector('#load-more');
+  const visibleCount = document.querySelector('#visible-count');
+  const audio = document.querySelector('#global-audio');
+  const dock = document.querySelector('#audio-dock');
+  const dockTitle = document.querySelector('#dock-title');
+  const dockStatus = document.querySelector('#dock-status');
+  const dockPlay = document.querySelector('#dock-play');
+  const dockPrev = document.querySelector('#dock-prev');
+  const dockNext = document.querySelector('#dock-next');
+  const dockSpeed = document.querySelector('#dock-speed');
+  const dockClose = document.querySelector('#dock-close');
+  const dockSeek = document.querySelector('#dock-seek');
+  const dockCurrent = document.querySelector('#dock-current');
+  const dockDuration = document.querySelector('#dock-duration');
+  const cards = Array.from(grid?.querySelectorAll('.audio-card') ?? []);
+  const trackButtons = Array.from(document.querySelectorAll('.track-trigger'));
+  const speeds = [1, 1.25, 1.5, 1.75, 2];
+  let speedIndex = 0;
+  let currentTrack = -1;
+  const pageSize = 24;
+  let shown = initialVisible;
+  const update = () => {
+    const query = search?.value.trim().toLowerCase() ?? '';
+    const matches = cards.filter((card) => card.dataset.title?.includes(query));
+    const ordered = sort?.value === 'descending' ? [...matches].reverse() : matches;
+    cards.forEach((card) => { card.hidden = true; });
+    ordered.slice(0, query ? ordered.length : shown).forEach((card) => { card.hidden = false; });
+    if (visibleCount) visibleCount.textContent = String(Math.min(query ? ordered.length : shown, matches.length));
+    if (loadMore) loadMore.hidden = Boolean(query) || shown >= total;
+  };
+  search?.addEventListener('input', update);
+  sort?.addEventListener('change', update);
+  loadMore?.addEventListener('click', () => { shown = Math.min(shown + pageSize, total); update(); });
+  const formatTime = (seconds) => {
+    if (!Number.isFinite(seconds)) return '0:00';
+    const minutes = Math.floor(seconds / 60);
+    return `${minutes}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+  };
+  const syncDock = () => {
+    const playing = audio && !audio.paused;
+    if (dockPlay) { dockPlay.textContent = playing ? 'Ⅱ' : '▶'; dockPlay.setAttribute('aria-label', playing ? 'Pause audio' : 'Play audio'); }
+    if (dockStatus) dockStatus.textContent = playing ? 'Now playing' : 'Paused';
+    if (dockCurrent) dockCurrent.textContent = formatTime(audio?.currentTime ?? 0);
+    if (dockDuration) dockDuration.textContent = formatTime(audio?.duration ?? 0);
+    if (dockSeek && audio?.duration) dockSeek.value = String((audio.currentTime / audio.duration) * 100);
+  };
+  const playTrack = async (button) => {
+    const url = button.dataset.audioUrl;
+    if (!audio || !url) return;
+    currentTrack = trackButtons.indexOf(button);
+    if (audio.src !== url) {
+      audio.src = url;
+      if (dockTitle) dockTitle.textContent = button.dataset.audioTitle ?? 'Audio';
+      if (dock) dock.hidden = false;
+    }
+    try { await audio.play(); } catch { if (dockStatus) dockStatus.textContent = 'Press play to listen'; }
+    syncDock();
+  };
+  trackButtons.forEach((button) => button.addEventListener('click', () => playTrack(button)));
+  const changeTrack = (direction) => {
+    const nextIndex = currentTrack + direction;
+    if (nextIndex >= 0 && nextIndex < trackButtons.length) playTrack(trackButtons[nextIndex]);
+  };
+  dockPrev?.addEventListener('click', () => changeTrack(-1));
+  dockNext?.addEventListener('click', () => changeTrack(1));
+  dockSpeed?.addEventListener('click', () => {
+    speedIndex = (speedIndex + 1) % speeds.length;
+    if (audio) audio.playbackRate = speeds[speedIndex];
+    if (dockSpeed) dockSpeed.textContent = `${speeds[speedIndex]}×`;
+  });
+  dockPlay?.addEventListener('click', async () => { if (!audio) return; if (audio.paused) await audio.play(); else audio.pause(); syncDock(); });
+  dockClose?.addEventListener('click', () => { if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); } if (dock) dock.hidden = true; });
+  dockSeek?.addEventListener('input', () => { if (audio?.duration) audio.currentTime = (Number(dockSeek.value) / 100) * audio.duration; syncDock(); });
+  audio?.addEventListener('timeupdate', syncDock);
+  audio?.addEventListener('loadedmetadata', syncDock);
+  audio?.addEventListener('play', syncDock);
+  audio?.addEventListener('pause', syncDock);
+  audio?.addEventListener('ended', () => { if (currentTrack < trackButtons.length - 1) changeTrack(1); else syncDock(); });
+  update();
+</script>}
 
 <style>
-  .library-hero { padding:90px 0 72px; background:var(--mint); text-align:center; }.library-hero .eyebrow { margin-bottom:13px; padding:4px 13px; border-radius:999px; background:rgba(255,255,255,.64); color:var(--deep); font-size:13px; letter-spacing:0; text-transform:none; }.library-hero h1 { max-width:760px; margin:0 auto; color:var(--deep); font-size:clamp(38px,4vw,56px); }.library-hero p:last-child { max-width:670px; margin:18px auto 0; color:var(--muted); font-size:18px; }.library { padding:65px 0 110px; }.library-tools { margin-bottom:21px; padding:22px 26px; background:linear-gradient(110deg,#f0f7f2 0%,#fffefa 65%); }.tool-fields { display:grid; grid-template-columns:1.45fr .8fr; gap:18px; }.library-tools label { display:grid; gap:7px; color:#28534b; font-size:12px; font-weight:800; letter-spacing:.02em; }.control { position:relative; display:flex; align-items:center; min-height:49px; border:1px solid #b9d0c8; border-radius:14px; background:#fffefa; box-shadow:0 2px 0 rgba(18,54,48,.025); transition:border-color .18s,box-shadow .18s; }.control:focus-within { border-color:var(--deep); box-shadow:0 0 0 3px rgba(13,130,120,.12); }.control-icon { margin-left:14px; color:var(--green); font-size:22px; line-height:1; transform:rotate(-20deg); }.library-tools input,.library-tools select { width:100%; min-height:47px; padding:0 14px; border:0; outline:0; background:transparent; color:var(--ink); font-weight:500; }.library-tools input::placeholder { color:#8a9893; }.select-field .control { padding-right:32px; }.select-field select { appearance:none; cursor:pointer; }.select-icon { position:absolute; right:14px; color:var(--deep); font-size:22px; pointer-events:none; transform:translateY(-2px); }.result-count { margin:0 0 26px; color:#5a7069; font-size:15px; }.result-count strong { color:var(--ink); font-weight:800; }.empty-library { margin:0; padding:40px 24px; border:1px dashed #b9d8cf; border-radius:20px; background:#f3f8f5; color:var(--muted); text-align:center; }.media-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:26px; }.media-card { overflow:hidden; border:1px solid var(--line); border-radius:24px; background:#fffefa; transition:box-shadow .2s,transform .2s; }.media-card:hover { transform:translateY(-3px); box-shadow:0 14px 25px rgba(7,64,55,.1); }.thumbnail { position:relative; display:block; aspect-ratio:1.5; background:#dde7e2; overflow:hidden; }.thumbnail img { width:100%; height:100%; object-fit:cover; transition:transform .25s; }.media-card:hover .thumbnail img { transform:scale(1.03); }.play { position:absolute; inset:50% auto auto 50%; display:grid; width:52px; height:52px; place-items:center; border-radius:50%; background:var(--deep); color:white; transform:translate(-50%,-50%); }.media-card-content { padding:20px 21px 25px; }.meta { display:flex; justify-content:space-between; gap:10px; align-items:center; color:#57736b; font-size:13px; }.meta span:first-child { padding:3px 9px; border-radius:30px; background:#eaf3ef; color:var(--deep); font-weight:700; }.media-card h2 { margin:15px 0 8px; font-size:22px; }.media-card h2 a:hover { color:var(--green); }.media-card p { margin:0; color:var(--muted); font-size:15px; }.tag-list { display:flex; flex-wrap:wrap; gap:6px; margin-top:16px; }.tag-list span { padding:4px 8px; border:1px solid #d5e5df; border-radius:999px; color:#52736a; font-size:11px; line-height:1.2; } @media(max-width:780px){.library-hero { padding:57px 0 40px; text-align:left; }.library-hero p:last-child { margin-left:0; }.tool-fields { grid-template-columns:1fr; gap:12px; }.media-grid { grid-template-columns:1fr; }.library { padding:42px 0 68px; }}
+  .library-hero { padding:90px 0 72px; background:var(--mint); text-align:center; }.library-hero .eyebrow { margin-bottom:13px; padding:4px 13px; border-radius:999px; background:rgba(255,255,255,.64); color:var(--deep); font-size:13px; letter-spacing:0; text-transform:none; }.library-hero h1 { max-width:760px; margin:0 auto; color:var(--deep); font-size:clamp(38px,4vw,56px); }.library-hero p:last-child { max-width:670px; margin:18px auto 0; color:var(--muted); font-size:18px; }.library { padding:65px 0 150px; }.library-tools { margin-bottom:21px; padding:22px 26px; background:linear-gradient(110deg,#f0f7f2 0%,#fffefa 65%); }.tool-fields { display:grid; grid-template-columns:1.45fr .8fr; gap:18px; }.library-tools label { display:grid; gap:7px; color:#28534b; font-size:12px; font-weight:800; letter-spacing:.02em; }.control { position:relative; display:flex; align-items:center; min-height:49px; border:1px solid #b9d0c8; border-radius:14px; background:#fffefa; box-shadow:0 2px 0 rgba(18,54,48,.025); transition:border-color .18s,box-shadow .18s; }.control:focus-within { border-color:var(--deep); box-shadow:0 0 0 3px rgba(13,130,120,.12); }.control-icon { margin-left:14px; color:var(--green); font-size:22px; line-height:1; transform:rotate(-20deg); }.library-tools input,.library-tools select { width:100%; min-height:47px; padding:0 14px; border:0; outline:0; background:transparent; color:var(--ink); font-weight:500; }.library-tools input::placeholder { color:#8a9893; }.select-field .control { padding-right:32px; }.select-field select { appearance:none; cursor:pointer; }.select-icon { position:absolute; right:14px; color:var(--deep); font-size:22px; pointer-events:none; transform:translateY(-2px); }.archive-heading { display:flex; justify-content:space-between; gap:24px; align-items:baseline; }.result-count { margin:0 0 26px; color:#5a7069; font-size:15px; }.result-count strong { color:var(--ink); font-weight:800; }.archive-note { margin:0 0 26px; color:#6c8179; font-size:14px; }.empty-library { margin:0; padding:40px 24px; border:1px dashed #b9d8cf; border-radius:20px; background:#f3f8f5; color:var(--muted); text-align:center; }.media-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:26px; }.media-card { overflow:hidden; border:1px solid var(--line); border-radius:24px; background:#fffefa; transition:box-shadow .2s,transform .2s; }.media-card:hover { transform:translateY(-3px); box-shadow:0 14px 25px rgba(7,64,55,.1); }.thumbnail { position:relative; display:block; aspect-ratio:1.5; background:#dde7e2; overflow:hidden; }.thumbnail img { width:100%; height:100%; object-fit:cover; transition:transform .25s; }.media-card:hover .thumbnail img { transform:scale(1.03); }.play { position:absolute; inset:50% auto auto 50%; display:grid; width:52px; height:52px; place-items:center; border-radius:50%; background:var(--deep); color:white; transform:translate(-50%,-50%); }.media-card-content { padding:20px 21px 25px; }.audio-card .media-card-content { padding:22px 23px 24px; }.meta { display:flex; justify-content:space-between; gap:10px; align-items:center; color:#57736b; font-size:13px; }.meta span:first-child { padding:3px 9px; border-radius:30px; background:#eaf3ef; color:var(--deep); font-weight:700; }.media-card h2 { margin:15px 0 8px; font-size:22px; }.media-card h2 a:hover { color:var(--green); }.media-card p { margin:0; color:var(--muted); font-size:15px; }.track-trigger { display:inline-flex; align-items:center; gap:9px; min-height:42px; margin-top:21px; padding:9px 17px; border:1px solid var(--deep); border-radius:999px; background:var(--deep); color:#fff; font-size:14px; font-weight:700; cursor:pointer; transition:transform .15s,background .15s; }.track-trigger:hover { background:var(--green); transform:translateY(-1px); }.track-trigger-icon { font-size:11px; }.text-link { color:var(--deep); font-size:13px; font-weight:700; text-decoration:underline; text-underline-offset:3px; }.tag-list { display:flex; flex-wrap:wrap; gap:6px; margin-top:16px; }.tag-list span { padding:4px 8px; border:1px solid #d5e5df; border-radius:999px; color:#52736a; font-size:11px; line-height:1.2; }.load-more { display:flex; margin:40px auto 0; border:0; }.audio-dock { position:fixed; z-index:20; right:20px; bottom:20px; left:20px; display:grid; grid-template-columns:auto minmax(150px,1fr) repeat(4,auto) minmax(220px,1.3fr) auto; gap:10px; align-items:center; padding:13px 15px 13px 13px; border:1px solid rgba(255,255,255,.8); border-radius:22px; background:rgba(255,253,247,.9); box-shadow:0 14px 36px rgba(7,64,55,.2); backdrop-filter:blur(18px) saturate(135%); -webkit-backdrop-filter:blur(18px) saturate(135%); }.dock-art { display:grid; width:52px; height:52px; place-items:center; border-radius:15px; background:var(--deep); color:#fff; font-size:23px; }.dock-track { display:grid; gap:1px; min-width:0; }.dock-track strong,.dock-track span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }.dock-track strong { color:var(--ink); font-size:14px; }.dock-track span { color:var(--muted); font-size:12px; }.dock-button { display:grid; width:42px; height:42px; place-items:center; padding:0; border:0; border-radius:50%; background:var(--tertiary); color:var(--ink); font-size:17px; cursor:pointer; }.dock-button:hover { background:#f1c84e; }.dock-skip { background:transparent; color:var(--deep); font-size:28px; }.dock-speed { min-width:42px; height:34px; padding:0 8px; border:1px solid #b9d0c8; border-radius:999px; background:transparent; color:var(--deep); font-size:12px; font-weight:800; cursor:pointer; }.dock-speed:hover { background:#e8f2ee; }.dock-close { background:transparent; color:#63736e; font-size:28px; font-weight:300; }.dock-progress { min-width:0; }.dock-progress input { width:100%; accent-color:var(--green); cursor:pointer; }.dock-times { display:flex; justify-content:space-between; color:#73847e; font-size:11px; }.audio-dock[hidden],[hidden] { display:none !important; } @media(max-width:780px){.library-hero { padding:57px 0 40px; text-align:left; }.library-hero p:last-child { margin-left:0; }.tool-fields { grid-template-columns:1fr; gap:12px; }.archive-heading { display:block; }.media-grid { grid-template-columns:1fr; }.library { padding:42px 0 150px; }.audio-dock { right:8px; bottom:8px; left:8px; grid-template-columns:auto minmax(0,1fr) repeat(4,auto); gap:6px; padding:10px; border-radius:18px; }.dock-art { width:40px; height:40px; }.dock-button { width:36px; height:36px; }.dock-skip { font-size:24px; }.dock-speed { min-width:36px; height:30px; padding:0 5px; }.dock-progress { grid-column:1 / -1; grid-row:2; }.dock-close { width:32px; height:32px; font-size:24px; }}
 </style>
