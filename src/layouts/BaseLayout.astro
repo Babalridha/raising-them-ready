@@ -4,7 +4,9 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 
 interface Props { title?: string; description?: string; }
-const { title = 'Raising Them Ready', description = 'Practical Islamic parenting guidance for every stage of family life.' } = Astro.props;
+const defaultTitle = 'Raising Them Ready - Islamic Child Upbringing';
+const defaultDescription = 'Preparing parents for the greatest mission: Raising the next generation ready to make the right choices in order to reach human perfection.';
+const { title = defaultTitle, description = defaultDescription } = Astro.props;
 const socialImage = import.meta.env.PUBLIC_SITE_URL
   ? new URL('/social-share.png', import.meta.env.PUBLIC_SITE_URL).href
   : '/social-share.png';
@@ -24,20 +26,20 @@ const socialImage = import.meta.env.PUBLIC_SITE_URL
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#0B7A72" />
     <meta name="theme-color" content="#0B7A72" />
-    <meta name="apple-mobile-web-app-title" content="Raising Them Ready" />
+    <meta name="apple-mobile-web-app-title" content={defaultTitle} />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Raising Them Ready" />
+    <meta property="og:site_name" content={defaultTitle} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={socialImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Raising Them Ready" />
+    <meta property="og:image:alt" content={defaultTitle} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImage} />
-    <meta name="twitter:image:alt" content="Raising Them Ready" />
+    <meta name="twitter:image:alt" content={defaultTitle} />
     <title>{title}</title>
   </head>
   <body>
